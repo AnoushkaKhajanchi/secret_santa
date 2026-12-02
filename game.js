@@ -296,6 +296,11 @@ class SupperScene extends Phaser.Scene {
     this.door = { openness: 0 };
     this.doorLight = this.add.graphics().setDepth(5);
     this.player = this.makePerson(112, 352, "guest");
+    makeDogTextures(this);
+    const dogShadow = this.add.ellipse(0, -2, 32, 7, 0x231e25, .38);
+    this.dogSprite = this.add.image(0, 0, "dog-idle").setOrigin(.5, 1).setScale(1 / CAST_RESOLUTION);
+    this.dog = this.add.container(0, 0, [dogShadow, this.dogSprite]);
+    this.dog.setPosition(this.player.x - 46, this.player.y + 10).setDepth(this.player.y + 10);
     this.guestLabel = this.add.text(0, 0, "", {
       fontFamily: "DM Sans, sans-serif", fontSize: "14px", fontStyle: "bold",
       color: "#fff3dc", backgroundColor: "#272027",
@@ -395,6 +400,7 @@ class SupperScene extends Phaser.Scene {
       this.backgrounds.exterior.setVisible(false);
       this.backgrounds.dining.setVisible(true);
       this.player.setPosition(278, 373);
+      this.dog.setPosition(this.player.x - 46, this.player.y + 10).setDepth(this.player.y + 10);
       this.waiter.setPosition(516, 356).setVisible(true);
       this.frameShot("wide", 0);
       camera.fadeIn(540, 26, 19, 23);
@@ -483,6 +489,7 @@ class SupperScene extends Phaser.Scene {
     this.backgrounds.receipt.setVisible(true);
     this.backgrounds.dining.setVisible(false);
     this.player.setVisible(false);
+    this.dog.setVisible(false);
     this.guestLabel.setVisible(false);
     this.waiter.setVisible(false);
     this.chef.setVisible(false);
@@ -565,7 +572,28 @@ class SupperScene extends Phaser.Scene {
         .setDepth(405).setVisible(false)
     };
   }
-  update(time) {
+  updateDog(time, delta) {
+    if (!this.dog.visible) return;
+    const x = this.player.x - (this.guestSeated ? 59 : 46);
+    const y = this.player.y + (this.guestSeated ? 25 : 10);
+    const dx = x - this.dog.x;
+    const dy = y - this.dog.y;
+    const moving = Math.hypot(dx, dy) > 2;
+    if (moving) {
+      const follow = 1 - Math.exp(-delta / 115);
+      this.dog.setPosition(this.dog.x + dx * follow, this.dog.y + dy * follow);
+      if (Math.abs(dx) > 3) this.dogSprite.setFlipX(dx < 0);
+    }
+    this.dog.setDepth(this.dog.y);
+    let pose = "idle";
+    if (moving) pose = Math.floor(time / 110) % 2 ? "step-a" : "step-b";
+    else if (this.guestSeated) {
+      this.dogSprite.setFlipX(false);
+      pose = time % 2100 < 490 && Math.floor(time / 135) % 2 ? "sit-wag" : "sit";
+    }
+    this.dogSprite.setTexture(`dog-${pose}`);
+  }
+  update(time, delta) {
     for (const person of [this.player, this.waiter, this.chef]) {
       const cast = person.cast;
       const dx = person.x - cast.x;
@@ -581,6 +609,7 @@ class SupperScene extends Phaser.Scene {
     }
     const guestSprite = this.player.cast.sprite;
     this.guestLabel.setPosition(this.player.x, this.player.y - guestSprite.displayHeight + guestSprite.y - 4);
+    this.updateDog(time, delta);
 
     const outside = this.backgrounds.exterior.visible;
     this.doorLight.clear();

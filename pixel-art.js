@@ -141,6 +141,72 @@ function castTextures(scene, role, avatar) {
     texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 }
+
+function makeDogTextures(scene) {
+  for (const pose of ["idle", "step-a", "step-b", "sit", "sit-wag"]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 44 * CAST_RESOLUTION;
+    canvas.height = 32 * CAST_RESOLUTION;
+    const pen = canvas.getContext("2d");
+    pen.scale(CAST_RESOLUTION, CAST_RESOLUTION);
+    const sitting = pose.startsWith("sit");
+    const stride = pose === "step-a" ? 3 : pose === "step-b" ? -3 : 0;
+    const outline = "#615064";
+    const fur = "#fff9ed";
+    const shade = "#dbd3df";
+    const headX = sitting ? 29 : 32;
+    const headY = sitting ? 12 : 13;
+
+    function oval(color, x, y, radiusX, radiusY, angle = 0) {
+      pen.fillStyle = color;
+      pen.beginPath();
+      pen.ellipse(x, y, radiusX, radiusY, angle, 0, Math.PI * 2);
+      pen.fill();
+    }
+    function tail(color, width) {
+      pen.strokeStyle = color;
+      pen.lineWidth = width;
+      pen.lineCap = "round";
+      pen.beginPath();
+      pen.moveTo(14, 21);
+      pen.quadraticCurveTo(5, sitting ? 29 : 18, 5, sitting && pose === "sit" ? 24 : 13 + stride);
+      pen.stroke();
+    }
+    tail(outline, 6);
+    tail(fur, 4);
+    if (sitting) {
+      oval(outline, 18, 24, 10, 7);
+      oval(shade, 18, 24, 8.7, 5.8);
+      oval(outline, 27, 22, 8, 9);
+      oval(fur, 27, 21, 6.7, 8);
+      oval(outline, 31, 28, 5, 3);
+      oval(fur, 31, 27.5, 4.2, 2.3);
+    } else {
+      for (const x of [15, 27]) {
+        oval(outline, x - stride, 25, 3, 4);
+        oval(shade, x - stride, 25, 2.2, 3.2);
+      }
+      oval(outline, 20, 21, 12, 7);
+      oval(fur, 20, 20, 10.8, 6.1);
+      for (const [x, offset] of [[14, stride], [27, -stride]]) {
+        oval(outline, x + offset, 26, 3.2, 4.3);
+        oval(fur, x + offset, 25.8, 2.4, 3.5);
+      }
+    }
+    oval("#a54854", headX - 1, headY + 7, 6, 3);
+    oval("#eab976", headX + 2, headY + 9, 1.6, 1.6);
+    oval(outline, headX, headY, 9, 8);
+    oval(fur, headX, headY - .4, 8, 7);
+    oval(outline, headX - 6, headY, 3.6, 6.2, -.3);
+    oval(shade, headX - 6, headY - .1, 2.8, 5.3, -.3);
+    oval("#f5e6df", headX + 4, headY + 3, 5.5, 3.5);
+    oval("#332832", headX + 1.8, headY - .5, 1.3, 1.6);
+    oval("#332832", headX + 7.5, headY + 1.7, 1.8, 1.3);
+    oval("#e7a39d", headX - 1, headY + 2.7, 1.6, .9);
+    scene.textures.addCanvas(`dog-${pose}`, canvas).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+}
+
 function drawStorefrontDetails(g) {
   const art = pixelPainter(g);
   // Window mullions and reflected lantern light on the snow.
