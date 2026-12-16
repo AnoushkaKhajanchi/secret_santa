@@ -9,9 +9,9 @@ window.PERSONALIZATION = {
   waiterName: "Pierre",
   chefName: "Chef Pepin",
   avatar: {
-    coatColor: "#d8a56d",
-    skinColor: "#e4b58f",
-    hairColor: "#493b35",
+    coatColor: "#bc97e6",
+    skinColor: "#f0e9ca",
+    hairColor: "#0d0d0d",
     appearanceNotes: "[Add a few appearance notes when you are ready]"
   },
   menu: [
