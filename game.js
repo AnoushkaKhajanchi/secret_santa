@@ -18,10 +18,10 @@ const SHOTS = {
   wide: { x: 400, y: 225, zoom: 1 },
   door: { x: 400, y: 278, zoom: 1.38 },
   welcome: { x: 403, y: 281, zoom: 1.32 },
-  table: { x: 431, y: 266, zoom: 1.66 },
+  table: { x: 431, y: 226, zoom: 1.60 },
   kitchen: { x: 557, y: 226, zoom: 1.6 },
-  plate: { x: 403, y: 309, zoom: 2.25 },
-  dessert: { x: 447, y: 274, zoom: 1.83 }
+  plate: { x: 403, y: 264, zoom: 2.05 },
+  dessert: { x: 446, y: 226, zoom: 1.72 }
 };
 let supperScene;
 
@@ -113,11 +113,21 @@ function showDialogue({
 }
 function startReservation() {
   const input = document.getElementById("recipient-name");
-  state.name = input.value.trim() || "Guest";
+  if (!input || overlay.hidden) return;
+  const name = input.value.trim().toLowerCase();
+  if (name !== "nicole" && name !== "nico") {
+    input.setAttribute("aria-invalid", "true");
+    document.getElementById("reservation-error").textContent = name
+      ? "I couldn’t find that reservation. Would you try another name?"
+      : "Please enter the name on your reservation.";
+    input.focus();
+    return;
+  }
+  state.name = name === "nicole" ? "Nicole" : "Nico";
   state.chapter = 1;
   document.getElementById("location-name").textContent = `${DETAILS.restaurantName || "LE PETIT SANTA"}`.toUpperCase();
-  document.getElementById("chapter-kicker").textContent = "TONIGHT’S CHAPTER";
-  updateChapterCard("Your reservation", "A snowy night at Le Petit Santa.", "❄");
+  document.getElementById("chapter-kicker").textContent = "TODAY’S CHAPTER";
+  updateChapterCard("Your reservation", "A snowy afternoon at Le Petit Santa.", "❄");
   const arrivalButton = actionsEl.querySelector("button");
   if (arrivalButton) arrivalButton.disabled = true;
   closeDialogue();
@@ -128,33 +138,33 @@ function welcomeScene() {
   updateChapterCard("Meet the waiter", `${PIERRE} has been expecting you.`, "♧");
   showDialogue({
     chapter: 2, speaker: PIERRE, shot: "welcome", title: `Your reservation is confirmed, ${state.name}.`,
-    html: `<p>“Bonsoir, bienvenue! Welcome to <strong>${escapeHTML(DETAILS.restaurantName || "Le Petit Santa")}</strong>! Ah, we have saved you our best table. Shall we?”</p>`,
+    html: `<p>“Bonjour, ${escapeHTML(state.name)}! Welcome to <strong>${escapeHTML(DETAILS.restaurantName || "Le Petit Santa")}</strong>. A table for one, and a spot under it for Tokki. She did ask for her own chair, but we’ve had to draw the line somewhere.”</p>`,
     choices: true,
     actions: [
-      { label: "“I’ve heard this place is magical.”", action: () => waiterResponse("magical") },
-      { label: "“I hope you saved me the coziest seat.”", action: () => waiterResponse("cozy") }
+      { label: "“Tokki would like to speak to the manager.”", action: () => waiterResponse("manager") },
+      { label: "“Do we get the seat by the window?”", action: () => waiterResponse("cozy") }
     ]
   });
 }
 function waiterResponse(style) {
   const name = PIERRE;
-  const reply = style === "magical"
-    ? "“Ah, la magie! We do our best, though the chef insists it is mostly butter.”"
-    : "“Mais oui! The seat by the fire. The chair is warm to a very professional degree.”";
+  const reply = style === "manager"
+    ? "“Ah. I was afraid of this. I’ll see if the chef can spare a cushion.”"
+    : "“Mais oui. I saved you the best spot to watch the snow. I was very tempted to keep it for myself.”";
   showDialogue({
     chapter: 2, speaker: name, expression: "wry", gesture: "bow", title: "A theatrical little bow.",
-    html: `<p>${reply}</p><p>“Par ici, this way. The chef has prepared a whole menu just for you.”</p>`,
+    html: `<p>${reply}</p><p>“Par ici. The chef put together a little menu just for you.”</p>`,
     actions: [{ label: "LET’S GO", action: () => supperScene.escortToTable(menuScene) }]
   });
 }
 function menuScene() {
   state.chapter = 3;
-  updateChapterCard("Tonight’s set menu", "A special dinner, already chosen for you.", "✧");
+  updateChapterCard("Today’s menu", "A little preview of your future café.", "✧");
   const menu = DETAILS.menu || [];
   const items = menu.slice(0, 3).map((course, i) => `<p class="menu-line"><span class="menu-number">0${i + 1}</span><span><strong>${formatText(course.name)}</strong><br><small>${formatText(course.description)}</small></span></p>`).join("");
   showDialogue({
-    chapter: 3, speaker: PIERRE, shot: "table", title: "No decisions required tonight.",
-    html: `<p>“Voilà, your set menu for the evening. Sit back and make yourself comfortable.”</p><div class="menu-card">${items}</div><p>“The chef has also prepared a few little surprises between courses.”</p>`,
+    chapter: 3, speaker: PIERRE, shot: "table", title: "Today’s menu",
+    html: `<p>“I heard you and a friend have been talking about opening a café. You’d make the drinks, and they’d do the pastry. The chef was inspired by what it could look like!”</p><div class="menu-card">${items}<p class="menu-line"><span class="menu-number">04</span><strong>${escapeHTML(DETAILS.dessertName || "Dessert from the Garden")}</strong></p></div>`,
     choices: true,
     actions: [
       { label: "“I trust the chef completely.”", action: () => menuResponse("trust") },
@@ -181,28 +191,34 @@ function menuResponse(style) {
     { speaker: CHEF, shot: "kitchen", expression: trustsChef ? "grin" : "wry", gesture: "perk",
       title: "A voice from the kitchen", line: trustsChef
       ? `Merci! ${PIERRE}, did you hear? Complete trust. I have it in writing! Well, in my head.`
-      : `Ah, le suspense! ${PIERRE}, tell them nothing. Especially about the butter.` },
+      : `Ah, le suspense! ${PIERRE}, tell her nothing.` },
     { speaker: PIERRE, shot: "table", expression: "wry", title: `${PIERRE} lowers his voice`, line: trustsChef
       ? "Oui, Chef, I heard. Shall I bring the first course before you ask our guest to sign something?"
-      : "Bien sûr, Chef. I will protect the butter with my life." }
-  ], () => serveGiftCourse(0), "I’M READY FOR DINNER");
+      : "Bien sûr, Chef. Though you did print four clues on the menu." }
+  ], () => serveGiftCourse(0), "I’M READY");
 }
 function serveGiftCourse(index) {
   const menu = DETAILS.menu || [];
   const prompts = DETAILS.giftPrompts || [];
-  const waiter = PIERRE;
   const item = menu[index] || { name: `Course ${index + 1}`, description: "A little something chosen just for you." };
+  const nextCourse = () => index < 2 ? serveGiftCourse(index + 1) : dessertScene();
+  const reveal = (item.reveal || []).map(({ speaker, line }) => ({
+    speaker: speaker === "chef" ? CHEF : PIERRE,
+    title: item.name,
+    expression: speaker === "chef" ? "grin" : "wry",
+    line
+  }));
   state.chapter = 4;
-  updateChapterCard(`Course ${index + 1} of 3`, `Enjoy ${item.name}, then open small gift ${index + 1}.`, "✧");
+  updateChapterCard(`Course ${index + 1} of 3`, item.name, "✧");
   supperScene.serveCourse(index, () => {
-    const prompt = prompts[index] || `Open small gift ${index + 1} beside you.`;
+    const prompt = prompts[index] || `Open Gift ${index + 1}.`;
     showDialogue({
-      chapter: 4, speaker: waiter, title: item.name,
-      html: `<p>“Bon appétit!” ${formatText(item.description)}</p><div class="gift-cue"><span class="gift-number">GIFT ${index + 1}</span><strong>${formatText(prompt)}</strong><small>The story will wait while you open it.</small></div>`,
-      actions: [{ label: `I OPENED GIFT ${index + 1} · CONTINUE`, action: () => {
-        if (index < 2) serveGiftCourse(index + 1);
-        else dessertScene();
-      } }]
+      chapter: 4, speaker: PIERRE, title: item.name,
+      html: `<p>“${formatText(item.introduction || item.description)}”</p><div class="gift-cue"><span class="gift-number">GIFT ${index + 1}</span><strong>${formatText(prompt)}</strong><small>The story will wait while you open it.</small></div>`,
+      actions: [{
+        label: `I OPENED GIFT ${index + 1}`,
+        action: () => reveal.length ? conversation(4, reveal, nextCourse, "NEXT COURSE") : nextCourse()
+      }]
     });
   });
 }
@@ -211,15 +227,23 @@ function dessertScene() {
   updateChapterCard("A mysterious guest", "A complimentary dessert has arrived.", "❄");
   supperScene.serveDessert(() => {
     conversation(5, [
-      { speaker: PIERRE, shot: "dessert", title: DETAILS.dessertName || "A complimentary dessert", line: "Et voilà, dessert! A mysterious guest sent it to your table, along with a rather handsome parcel." },
-      { speaker: CHEF, expression: "grin", gesture: "perk", title: "The chef inspects the parcel", line: "Attention! The cake is edible. The parcel, I cannot recommend. I tried a corner." },
-      { speaker: PIERRE, expression: "surprised", gesture: "perk", title: "A gift from your mysterious guest", line: "Mon Dieu, Chef. Our guest was meant to open it! Please, take your time." }
+      { speaker: PIERRE, shot: "dessert", title: DETAILS.dessertName || "A complimentary dessert", line: "Et voilà, dessert. A mysterious guest sent this parcel over. They asked us to save it for last." },
+      { speaker: CHEF, expression: "grin", gesture: "perk", title: "The chef eyes the parcel", line: "I offered to wrap it myself. Pierre said my wrapping looked like a dumpling." },
+      { speaker: PIERRE, expression: "surprised", gesture: "perk", title: "A gift from your mysterious guest", line: `A very good dumpling, Chef. Please, ${state.name}, go ahead.` }
     ], () => showDialogue({
       chapter: 5, speaker: PIERRE, shot: "plate", title: "Your main gift is ready",
       html: `<div class="gift-cue main-gift"><span class="gift-number">MAIN GIFT</span><strong>${escapeHTML(DETAILS.dessertGiftPrompt || "Open your main gift.")}</strong><small>Take your time. We’ll be right here.</small></div>`,
-      actions: [{ label: "I’VE OPENED MY MAIN GIFT", action: farewellScene }]
+      actions: [{ label: "I’VE OPENED MY MAIN GIFT", action: revealMainGift }]
     }), "OPEN THE MAIN GIFT");
   });
+}
+function revealMainGift() {
+  conversation(5, [
+    { speaker: CHEF, shot: "dessert", title: "Flowers for the café", expression: "grin",
+      line: "Ah, flowers for your future café! I thought I was being helpful when I offered to put them in water." },
+    { speaker: PIERRE, title: "Flowers for the café", expression: "wry",
+      line: "I think she’ll want to put them together first, Chef." }
+  ], farewellScene, "CONTINUE");
 }
 function farewellScene() {
   updateChapterCard("A Christmas farewell", "A final word from the chef and waiter.", "✦");
@@ -227,12 +251,12 @@ function farewellScene() {
     {
       speaker: CHEF, shot: "dessert", expression: "grin", gesture: "perk",
       title: "A word from the chef",
-      line: `Merci, ${state.name}, for sharing Christmas dinner with us. The kitchen is always a little happier when there’s someone to cook for.`
+      line: `Merci, ${state.name}, for spending your afternoon with us. When that café opens, save me a seat. I’d like to try your matcha.`
     },
     {
       speaker: PIERRE, expression: "smile", gesture: "bow",
       title: "Pierre takes a final bow",
-      line: `It was a pleasure to have you at our table, ${state.name}. Joyeux Noël! I’ll leave the bill here. There’s a little note for you at the bottom.`
+      line: `Make that two seats. And a spot under the table, of course. Joyeux Noël, ${state.name}. There’s one last note for you on the bill.`
     }
   ], receiptScene, "READ THE BILL");
 }
@@ -243,9 +267,9 @@ function receiptScene() {
   supperScene.showReceipt();
   const rows = [
     ["Guest", state.name],
-    ["Three little courses", "On the house"],
-    ["One very special dessert", "On the house"],
-    ["A night to remember", "Priceless"]
+    ...(DETAILS.menu || []).slice(0, 3).map(course => [course.name, "On the house"]),
+    [DETAILS.dessertName || "Dessert from the Garden", "On the house"],
+    ["Amount due", "$0.00"]
   ];
   const billRows = document.getElementById("bill-rows");
   billRows.replaceChildren();
@@ -263,7 +287,7 @@ function receiptScene() {
   document.getElementById("bill-note").textContent =
     DETAILS.receiptMessage || "Merry Christmas. You are loved more than words can say.";
   document.getElementById("bill-sender").textContent =
-    `From ${DETAILS.senderLine || "a mysterious guest"}`;
+    DETAILS.senderLine || "Your Secret Santa";
   billScreen.hidden = false;
   title.focus();
 }
@@ -271,9 +295,9 @@ function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
 function endScene() {
-  supperScene.endEvening();
-  updateChapterCard("A perfect evening", "Thank you for celebrating at Le Petit Santa.", "✦");
-  showDialogue({ chapter: 6, speaker: "LE PETIT SANTA", title: "The evening is yours to keep.", html: "<p>The snow is still falling outside, and the restaurant is glowing warmly behind you. Merry Christmas.</p>", actions: [{ label: "PLAY AGAIN", action: () => window.location.reload() }] });
+  supperScene.endVisit();
+  updateChapterCard("A lovely afternoon", "Thank you for celebrating at Le Petit Santa.", "✦");
+  showDialogue({ chapter: 6, speaker: "LE PETIT SANTA", title: "A little café to take home.", html: "<p>Snow is still falling on the café windows. Merry Christmas.</p>", actions: [{ label: "PLAY AGAIN", action: () => window.location.reload() }] });
 }
 
 document.getElementById("bill-continue").addEventListener("click", () => {
@@ -317,7 +341,7 @@ class SupperScene extends Phaser.Scene {
         .setScale(2 / CAST_RESOLUTION).setDepth(3).setVisible(false);
       return { diner, texture, image };
     });
-    this.makeLightPools();
+    this.makeCafeLighting();
     this.dish = this.add.graphics().setDepth(410);
     this.makeDessertLighting();
     this.plate = null;
@@ -369,13 +393,21 @@ class SupperScene extends Phaser.Scene {
   }
   opening() {
     state.chapter = 1;
-    updateChapterCard("Your reservation", "A snowy night at Le Petit Santa.", "❄");
+    updateChapterCard("Your reservation", "A snowy afternoon at Le Petit Santa.", "❄");
     showDialogue({
       chapter: 1, speaker: "RESERVATIONS", title: "A table has been set aside for you.",
-      html: `<p>Snow drifts through the lamplight outside <strong>${escapeHTML(DETAILS.restaurantName || "Le Petit Santa")}</strong>. The maître d’ has your reservation ready.</p><label class="name-field" for="recipient-name">NAME ON THE RESERVATION</label><input id="recipient-name" class="name-input" maxlength="20" placeholder="Type your name" autocomplete="off" />`,
-      actions: [{ label: "CHECK IN · ENTER THE RESTAURANT", action: () => startReservation() }]
+      html: `<p>Snow falls on the windows of <strong>${escapeHTML(DETAILS.restaurantName || "Le Petit Santa")}</strong>. The maître d’ has your reservation ready.</p>
+        <label class="name-field" for="recipient-name">NAME ON THE RESERVATION</label>
+        <input id="recipient-name" class="name-input" maxlength="20" placeholder="Type your name" autocomplete="off" aria-describedby="reservation-error" />
+        <p id="reservation-error" class="reservation-error" role="status"></p>`,
+      actions: [{ label: "CHECK IN · ENTER THE CAFÉ", action: () => startReservation() }]
     });
-    document.getElementById("recipient-name")?.focus();
+    const input = document.getElementById("recipient-name");
+    input.addEventListener("input", () => {
+      input.removeAttribute("aria-invalid");
+      document.getElementById("reservation-error").textContent = "";
+    });
+    input.focus();
   }
   beginArrival(name, done) {
     this.guestLabel.setText(name).setVisible(true);
@@ -411,7 +443,7 @@ class SupperScene extends Phaser.Scene {
     closeDialogue();
     this.frameShot("wide");
     const { x, y } = GUEST_TABLE.chair;
-    this.tweens.add({ targets: this.waiter, x: 487, y: 296, duration: 850, ease: "Sine.inOut" });
+    this.tweens.add({ targets: this.waiter, x: GUEST_TABLE.x + 69, y: y - 13, duration: 850, ease: "Sine.inOut" });
     this.tweens.add({
       targets: this.player, x, y: y - 12, duration: 950, ease: "Sine.inOut",
       onComplete: () => {
@@ -440,7 +472,7 @@ class SupperScene extends Phaser.Scene {
   }
   carryToTable(course, done) {
     const placeSetting = GUEST_TABLE.plate;
-    const plate = { course, phase: "carried", x: 0, y: 0, lid: 0 };
+    const plate = { course, phase: "carried", x: 0, y: 0 };
     this.plate = plate;
     this.tweens.add({
       targets: this.waiter, x: placeSetting.x + 44, y: placeSetting.y - 9,
@@ -461,12 +493,7 @@ class SupperScene extends Phaser.Scene {
   }
   revealCourse(plate, done) {
     this.frameShot("plate");
-    if (plate.course === 2) {
-      this.time.delayedCall(300, () => this.tweens.add({
-        targets: plate, lid: 1, duration: 620, ease: "Sine.inOut",
-        onComplete: () => this.time.delayedCall(180, done)
-      }));
-    } else if (plate.course === 3) {
+    if (plate.course === 3) {
       this.tweens.add({
         targets: this.dessertLighting, mix: 1, duration: 740, ease: "Sine.inOut",
         onComplete: () => this.time.delayedCall(330, done)
@@ -481,7 +508,7 @@ class SupperScene extends Phaser.Scene {
     this.plate = null;
     this.waiter.setPosition(650, 230).setVisible(true);
     this.chef.setPosition(688, 230).setVisible(true);
-    this.tweens.add({ targets: this.chef, x: 520, y: 291, duration: 1000, ease: "Sine.inOut" });
+    this.tweens.add({ targets: this.chef, x: GUEST_TABLE.x + 102, y: GUEST_TABLE.chair.y - 8, duration: 1000, ease: "Sine.inOut" });
     this.carryToTable(3, done);
   }
   showReceipt() {
@@ -494,7 +521,7 @@ class SupperScene extends Phaser.Scene {
     this.waiter.setVisible(false);
     this.chef.setVisible(false);
   }
-  endEvening() {
+  endVisit() {
     this.door.openness = 0;
     this.backgrounds.receipt.setVisible(false);
     this.backgrounds.exterior.setVisible(true);
@@ -507,7 +534,7 @@ class SupperScene extends Phaser.Scene {
     person.cast = { role, sprite, shadow, x, y };
     return person;
   }
-  makeLightPools() {
+  makeCafeLighting() {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 96;
     const context = canvas.getContext("2d");
@@ -524,20 +551,9 @@ class SupperScene extends Phaser.Scene {
       alpha
     });
     this.interiorLights = [
-      pool(118, 202, 245, 190, .55),
-      pool(22, 120, 124, 160, .28),
-      pool(779, 120, 124, 160, .28),
-      pool(400, 59, 340, 215, .35),
-      pool(255, 236, 154, 130, .52),
-      pool(571, 237, 154, 130, .47),
-      pool(418, 315, 240, 150, .47),
-      pool(740, 158, 100, 105, .4)
-    ];
-    this.outdoorLights = [
-      pool(244, 201, 168, 190, .46),
-      pool(561, 201, 168, 190, .46),
-      pool(346, 190, 135, 130, .32),
-      pool(455, 190, 135, 130, .32)
+      pool(111, 151, 195, 115, .27),
+      pool(418, 220, 310, 225, .44),
+      pool(740, 158, 100, 105, .23)
     ];
     const edgeCanvas = document.createElement("canvas");
     edgeCanvas.width = 800;
@@ -558,17 +574,17 @@ class SupperScene extends Phaser.Scene {
     canvas.width = 800;
     canvas.height = 450;
     const context = canvas.getContext("2d");
-    const gradient = context.createRadialGradient(420, 315, 64, 420, 315, 360);
+    const gradient = context.createRadialGradient(GUEST_TABLE.x, GUEST_TABLE.y, 60, GUEST_TABLE.x, GUEST_TABLE.y, 355);
     gradient.addColorStop(0, "rgba(23, 16, 28, 0)");
-    gradient.addColorStop(.4, "rgba(23, 16, 28, .29)");
-    gradient.addColorStop(1, "rgba(23, 16, 28, .72)");
+    gradient.addColorStop(.4, "rgba(53, 42, 40, .11)");
+    gradient.addColorStop(1, "rgba(53, 42, 40, .33)");
     context.fillStyle = gradient;
     context.fillRect(0, 0, 800, 450);
     this.textures.addCanvas("dessert-shade", canvas);
     this.dessertLighting = {
       mix: 0,
       shade: this.add.image(0, 0, "dessert-shade").setOrigin(0).setDepth(450).setVisible(false),
-      glow: this.add.image(415, 314, "candle-glow").setDisplaySize(186, 114)
+      glow: this.add.image(GUEST_TABLE.x, GUEST_TABLE.y - 13, "candle-glow").setDisplaySize(186, 114)
         .setDepth(405).setVisible(false)
     };
   }
@@ -619,7 +635,7 @@ class SupperScene extends Phaser.Scene {
       for (let i = 0; i < 64; i++) {
         const x = (i * 157 + time * (.018 + i % 4 * .006)) % 800;
         const y = (i * 61 + time * (.028 + i % 5 * .007)) % 450;
-        snow.fillStyle(0xfff3e1, .24 + i % 5 * .13);
+        snow.fillStyle(i % 3 === 0 ? 0x95b6c4 : 0xfffcf0, .38 + i % 5 * .11);
         snow.fillRect(Math.floor(x), Math.floor(y), i % 4 === 0 ? 3 : 2, 2);
       }
     }
@@ -628,7 +644,7 @@ class SupperScene extends Phaser.Scene {
     const indoors = this.backgrounds.dining.visible;
     const { mix, shade, glow } = this.dessertLighting;
     const dessertLit = indoors && mix > 0;
-    this.roomEdges.setAlpha(indoors ? 1 - .7 * mix : .78);
+    this.roomEdges.setAlpha(indoors ? .24 : .13);
     shade.setVisible(dessertLit).setAlpha(mix);
     glow.setVisible(dessertLit).setAlpha(mix * (.44 + .04 * Math.sin(time / 160)));
     for (const { image } of this.dinerTextures) image.setVisible(indoors);
@@ -637,7 +653,6 @@ class SupperScene extends Phaser.Scene {
       pool.image.setVisible(indoors);
       pool.image.setAlpha((pool.alpha + .06 * Math.sin(time / 510 + index * 1.7)) * (1 - .46 * mix));
     }
-    for (const pool of this.outdoorLights) pool.image.setVisible(outside);
     if (!indoors) return;
 
     const crowdFrame = Math.floor(time / 83);
@@ -647,33 +662,17 @@ class SupperScene extends Phaser.Scene {
     }
 
     const art = pixelPainter(light);
-    // Snow stays behind the window frames.
-    for (const left of [221, 511]) {
-      for (let i = 0; i < 15; i++) {
-        const x = 2 + (i * 13 + Math.floor(time / (140 + i * 7))) % 78;
-        const y = 77 + (i * 17 + Math.floor(time / (75 + i * 3))) % 73;
-        if ((x < 35 || x > 41) && (y < 107 || y > 112)) {
-          art.rect(0xeaded5, left + x, y, i % 4 === 0 ? 2 : 1, 2, .52);
+    // Snow drifts across the glass and stays inside each window frame.
+    for (const { x, y, width, height } of CAFE_WINDOWS) {
+      for (let i = 0; i < 18; i++) {
+        const flakeX = 2 + (i * 37 + Math.floor(time / (140 + i * 7))) % (width - 4);
+        const flakeY = 2 + (i * 17 + Math.floor(time / (75 + i * 3))) % (height - 4);
+        if (Math.abs(flakeX - width / 2) > 4 && Math.abs(flakeY - height * .52) > 5) {
+          art.rect(i % 3 ? 0xfff9e8 : 0x9bbdc8, x + flakeX, y + flakeY, i % 4 === 0 ? 2 : 1, 2, .67);
         }
       }
     }
 
-    // Fire, rising sparks, candles and garland lights each move at their own pace.
-    const flicker = Math.round(Math.sin(time / 112) * 3 + Math.sin(time / 58) * 2);
-    art.oval(0xa6553e, 119, 216, 49, 12);
-    art.tri(0xec7540, 94, 216, 110, 187 + flicker, 133, 216);
-    art.tri(0xf7a84e, 108, 216, 127, 180 - flicker, 145, 216);
-    art.tri(0xffd67e, 109, 215, 122, 197 + flicker, 136, 215);
-    for (let i = 0; i < 6; i++) {
-      const rise = (time / (31 + i * 3) + i * 9) % 46;
-      const x = 103 + i * 6 + Math.round(3 * Math.sin(rise / 6 + i));
-      art.rect(0xffc173, x, 211 - rise, 2, 2, (1 - rise / 46) * .7);
-    }
-    for (const [i, [x, y]] of [[255, 230], [571, 231], [364, 45], [400, 45], [436, 45]].entries()) {
-      const flame = Math.round(2 * Math.sin(time / 120 + i));
-      art.rect(0xe0a25a, x - 2, y - 4 - flame, 4, 6 + flame, .78);
-      art.rect(0xffe7b0, x - 1, y - 2, 2, 4);
-    }
     for (let i = 0; i < 30; i++) {
       const x = 12 + i * 27;
       const y = 42 + Math.round(Math.sin((x % 160) / 160 * Math.PI) * 15);
@@ -685,31 +684,14 @@ class SupperScene extends Phaser.Scene {
       art.rect(0xffd28a, x, y, 3, 3, .52 + .37 * Math.sin(time / 510 + i * 1.9));
     }
 
-    const foodArt = pixelPainter(dish);
-    const { x: candleX, y: tabletopY } = GUEST_TABLE;
-    foodArt.rect(0xe0a25a, candleX - 2, tabletopY - 20 - flicker, 4, 7 + flicker, .78);
-    foodArt.rect(0xffe7b0, candleX - 1, tabletopY - 17, 2, 4);
-
     if (!this.plate) return;
-    const { course, phase, lid } = this.plate;
+    const foodArt = pixelPainter(dish);
+    const { course, phase } = this.plate;
     const x = phase === "carried" ? this.waiter.x - 24 : this.plate.x;
     const y = phase === "carried" ? this.waiter.y - 21 : this.plate.y;
-    drawCourse(foodArt, course, x, y, time, phase === "served" && (course !== 2 || lid > .45));
-    if (course === 2 && lid < 1) {
-      const lidX = x + 38 * lid;
-      const lidY = y - 39 * lid;
-      const opacity = Math.min(1, (1 - lid) * 3);
-      if (phase === "served" && lid > 0) {
-        dish.lineStyle(5, 0x304b45, opacity);
-        dish.lineBetween(this.waiter.x - 7, this.waiter.y - 23, lidX, lidY - 16);
-      }
-      drawCloche(foodArt, lidX, lidY, opacity);
-      if (phase === "served" && lid > 0) {
-        foodArt.rect(0xe7b48b, lidX - 2, lidY - 19, 5, 4, opacity);
-      }
-    }
+    drawCourse(foodArt, course, x, y, time, phase === "served");
     if (course === 3 && dessertLit) {
-      drawDessertParcel(foodArt, GUEST_TABLE.x + 46, tabletopY + 1 - 10 * (1 - mix), mix);
+      drawDessertParcel(foodArt, GUEST_TABLE.x + 46, GUEST_TABLE.y + 1 - 10 * (1 - mix), mix);
     }
   }
   makeBackgrounds() {
@@ -717,47 +699,64 @@ class SupperScene extends Phaser.Scene {
     this.backgrounds.dining = this.add.container(0, 0); this.drawDining(this.backgrounds.dining); this.backgrounds.dining.setVisible(false);
     this.backgrounds.receipt = this.add.container(0, 0); this.drawDining(this.backgrounds.receipt, true); this.backgrounds.receipt.setVisible(false);
     this.tableForeground = this.add.graphics().setDepth(335).setVisible(false);
-    drawTableSetting(pixelPainter(this.tableForeground), GUEST_TABLE.x, GUEST_TABLE.y, true);
+    drawTableSetting(pixelPainter(this.tableForeground), GUEST_TABLE.x, GUEST_TABLE.y, "wood");
   }
   drawExterior(layer) {
     const g = this.add.graphics(); layer.add(g);
-    g.fillGradientStyle(0x111c36, 0x111c36, 0x4e596a, 0x4e596a);
+    g.fillGradientStyle(0xa5cddd, 0xa5cddd, 0xe3e8dc, 0xe3e8dc);
     g.fillRect(0, 0, 800, 450);
+    const street = pixelPainter(g);
+    street.oval(0xfaf4d6, 657, 77, 66, 66, .80);
+    street.oval(0xf8f5e8, 125, 63, 138, 18, .91);
+    street.oval(0xf8f5e8, 199, 49, 104, 14, .80);
+    street.oval(0xf8f5e8, 550, 123, 155, 15, .68);
     for (const [x, y, width] of [[35, 138, 95], [140, 205, 80], [601, 210, 70], [729, 148, 92]]) {
-      g.fillStyle(0x253446, 1);
+      g.fillStyle(0x8da4a5, 1);
       g.fillRect(x - width / 2, y, width, 340 - y);
       g.fillTriangle(x - width / 2 - 8, y, x, y - 54, x + width / 2 + 8, y);
       g.fillStyle(0xd0d0cc, .38);
       g.fillTriangle(x - width / 2 - 8, y, x, y - 54, x + width / 2 + 8, y);
-      g.fillStyle(0x253446, 1);
+      g.fillStyle(0x8da4a5, 1);
       g.fillTriangle(x - width / 2 + 3, y, x, y - 42, x + width / 2 - 3, y);
       g.fillStyle(0xe9ae68, .48);
       g.fillRect(x - 22, y + 34, 12, 20);
       g.fillRect(x + 13, y + 34, 12, 20);
     }
-    g.fillStyle(0x1b2925,1);g.fillRect(0,337,800,113);g.fillStyle(0xdce4dd,.22);g.fillRect(0,333,800,4);
+    g.fillStyle(0xd6e1df,1);g.fillRect(0,337,800,113);g.fillStyle(0xf2f2e9,1);g.fillRect(0,333,800,4);
     // snowbanks and glowing windows
-    g.fillStyle(0xdde4d8,.9);g.fillEllipse(112,392,320,58);g.fillEllipse(691,394,300,54);
-    g.fillStyle(0xe7bd70,.17);g.fillCircle(414,226,207);
-    g.fillStyle(0x3a493a,1);g.fillRect(278,95,252,274);g.fillStyle(0x2d4036,1);g.fillTriangle(260,104,404,23,548,104);
+    g.fillStyle(0xf3f2e9,.95);g.fillEllipse(112,392,320,58);g.fillEllipse(691,394,300,54);
+    g.fillStyle(0xb7b992,1);g.fillRect(278,95,252,274);g.fillStyle(0x2d4036,1);g.fillTriangle(260,104,404,23,548,104);
     g.fillStyle(0xd7dfd9, 1);
     g.fillTriangle(255, 98, 404, 17, 553, 98);
     g.fillStyle(0x304348, 1);
     g.fillTriangle(275, 98, 404, 27, 533, 98);
-    g.fillStyle(0x9b754e,1);g.fillRect(302,151,84,72);g.fillRect(414,151,84,72);g.fillStyle(0xf0c476,.85);g.fillRect(307,156,74,62);g.fillRect(419,156,74,62);
+    g.fillStyle(0x9b754e,1);g.fillRect(302,151,84,72);g.fillRect(414,151,84,72);g.fillStyle(0xbad2ca,1);g.fillRect(307,156,74,62);g.fillRect(419,156,74,62);
     g.fillStyle(0x684a32,1);g.fillRect(372,234,66,135);g.fillStyle(0x3c3329,1);g.fillRect(378,240,54,129);g.fillStyle(0xc99d5d,1);g.fillCircle(423,305,3);
     g.fillStyle(0xc69b5e,1);g.fillRoundedRect(330,110,148,30,3);g.fillStyle(0x1e2c24,1);g.fillRoundedRect(334,113,140,24,2);
     const sign=this.add.text(404,125,"LE PETIT SANTA",{fontFamily:"Playfair Display, Georgia, serif",fontSize:"13px",color:"#e8d0a0",letterSpacing:1.5}).setOrigin(.5);layer.add(sign);
     drawStorefrontDetails(g);
-    g.fillStyle(0xd9a55e,.8);g.fillCircle(115,140,6);g.fillStyle(0xd9a55e,.12);g.fillCircle(115,140,29);
+    for (const x of [302, 414]) {
+      for (let stripe = 0; stripe < 6; stripe++) {
+        street.rect(stripe % 2 ? 0xf9e8ca : 0xa95c54, x + stripe * 14, 143, 14, 11);
+        street.oval(stripe % 2 ? 0xf9e8ca : 0xa95c54, x + stripe * 14 + 7, 154, 14, 7);
+      }
+    }
+    street.rect(0x644939, 469, 322, 31, 43);
+    street.rect(0x34453d, 472, 325, 25, 33);
+    layer.add(this.add.text(484, 341, "CAFÉ", {
+      fontFamily: "Georgia, serif", fontSize: "8px", color: "#f8ead0"
+    }).setOrigin(.5));
   }
   drawDining(layer, receipt = false) {
     const graphics = this.add.graphics();
     layer.add(graphics);
     drawDiningRoom(graphics);
+    layer.add(this.add.text(112, 90, "COFFEE & PASTRIES", {
+      fontFamily: "Georgia, serif", fontSize: "7px", color: "#fbefcf"
+    }).setOrigin(.5));
     if (receipt) {
-      drawTableSetting(pixelPainter(graphics), GUEST_TABLE.x, GUEST_TABLE.y, true);
-      graphics.fillStyle(0x211f28, .34).fillRect(0, 0, 800, 450);
+      drawTableSetting(pixelPainter(graphics), GUEST_TABLE.x, GUEST_TABLE.y, "wood");
+      graphics.fillStyle(0x211f28, .16).fillRect(0, 0, 800, 450);
     }
   }
 

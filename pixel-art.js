@@ -211,7 +211,7 @@ function drawStorefrontDetails(g) {
   const art = pixelPainter(g);
   // Window mullions and reflected lantern light on the snow.
   for (const x of [307, 419]) {
-    art.rect(0xffdc96, x + 4, 160, 64, 16, .5);
+    art.rect(0xeaf2da, x + 4, 160, 64, 16, .45);
     art.rect(0x865044, x + 35, 155, 4, 65);
     art.rect(0x865044, x, 187, 74, 4);
     art.rect(0xffe5b5, x - 6, 222, 86, 5);
@@ -262,6 +262,7 @@ function drawStorefrontDetails(g) {
 function pixelPainter(g) {
   return {
     rect(color, x, y, w, h, alpha = 1) { g.fillStyle(color, alpha).fillRect(x, y, w, h); },
+    rounded(color, x, y, w, h, radius) { g.fillStyle(color, 1).fillRoundedRect(x, y, w, h, radius); },
     oval(color, x, y, w, h, alpha = 1) { g.fillStyle(color, alpha).fillEllipse(x, y, w, h); },
     tri(color, x1, y1, x2, y2, x3, y3) { g.fillStyle(color, 1).fillTriangle(x1, y1, x2, y2, x3, y3); }
   };
@@ -282,59 +283,61 @@ function wreath(art, x, y, radius) {
   art.rect(0xee9470, x - 3, y + radius - 3, 6, 7);
 }
 
-function drawBistroWindow(art, x) {
-  art.rect(0x39272d, x - 5, 66, 114, 99);
-  art.rect(0x996d53, x, 68, 104, 91);
-  art.rect(0x35455b, x + 4, 72, 96, 83);
-  art.rect(0x53667a, x + 4, 111, 96, 44);
-  for (const [dx, y, w] of [[7, 127, 24], [43, 117, 29], [78, 132, 17]]) {
-    art.rect(0x273849, x + dx, y, w, 155 - y);
-    art.tri(0x8b9b9e, x + dx - 3, y, x + dx + w / 2, y - 13, x + dx + w + 3, y);
-    art.rect(0xe2ae6e, x + dx + 7, y + 8, 4, 6);
+const CAFE_WINDOWS = [
+  { x: 208, y: 74, width: 103, height: 95 },
+  { x: 326, y: 66, width: 183, height: 135 },
+  { x: 529, y: 74, width: 103, height: 95 }
+];
+
+function drawCafeWindow(art, { x, y, width, height }) {
+  art.rect(0x87745f, x - 5, y - 5, width + 10, height + 12);
+  art.rect(0xb6dbe7, x, y, width, height);
+  art.oval(0xecf3ef, x + width * .26, y + 19, width * .33, 8, .85);
+  art.oval(0xf5f7ef, x + width * .75, y + 28, width * .35, 10, .75);
+  art.rect(0xe7edf0, x, y + height * .60, width, height * .40);
+  for (const [position, scale] of [[.13, .55], [.35, .77], [.67, .65], [.88, .46]]) {
+    const treeX = x + width * position;
+    const treeY = y + height * .72;
+    const span = width * scale * .14;
+    const top = treeY - height * scale * .52;
+    art.tri(0x86a8a6, treeX, top, treeX - span, treeY, treeX + span, treeY);
+    art.tri(0xd9ebea, treeX, top, treeX - span * .72, treeY - 6, treeX + span * .72, treeY - 6);
+    art.tri(0x8caaa6, treeX, top + 10, treeX - span, treeY, treeX + span, treeY);
   }
-  art.rect(0x946a4e, x + 49, 70, 5, 89);
-  art.rect(0x946a4e, x + 4, 108, 96, 4);
-  art.rect(0x4a2b35, x - 4, 69, 14, 63);
-  art.rect(0x4a2b35, x + 95, 69, 14, 63);
-  art.rect(0x914b4e, x - 2, 69, 6, 58);
-  art.rect(0x914b4e, x + 100, 69, 6, 58);
-  art.rect(0xaf8056, x - 5, 154, 114, 4);
-  art.rect(0xd1a177, x + 2, 154, 100, 1);
-  for (const dx of [15, 63]) {
-    art.rect(0xbacbcf, x + dx, 76, 2, 20, .28);
-    art.rect(0xbacbcf, x + dx + 4, 81, 1, 12, .22);
-  }
-  for (let i = 0; i < 23; i++) {
-    const dx = 10 + (29 * i) % 85;
-    const y = 146 + (13 * i) % 7;
-    if (dx < 47 || dx > 55) art.rect(0xd7d9cc, x + dx, y, 3, 1, .57);
-  }
+  art.rect(0xf6f4e9, x, y + height * .78, width, height * .22);
+  art.rect(0xd8e1e0, x + 6, y + height * .87, width * .38, 2, .8);
+  art.rect(0xfffbeb, x + width / 2 - 2, y, 4, height);
+  art.rect(0xfffbeb, x, y + height * .52, width, 4);
+  art.rect(0xe3ba8c, x - 7, y + height, width + 14, 8);
+  art.rect(0xf9dbad, x - 7, y + height, width + 14, 2);
 }
 
-function drawFireplace(art) {
-  art.rect(0x36272a, 48, 114, 141, 128);
-  for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 10; col++) {
-      const x = 52 + col * 13 + (row % 2) * 4;
-      art.rect([0x875147, 0x9f5e4b, 0x6c423d][(row + col * 2) % 3], x, 121 + row * 14, 11, 11);
-      art.rect(0xd48864, x + 1, 122 + row * 14, 8, 1, .29);
-      art.rect(0x4b3033, x + 2, 130 + row * 14, 8, 1, .41);
+function drawPastryCounter(art) {
+  const x = 40;
+  const y = 169;
+  art.rect(0x695846, x, y + 21, 144, 64);
+  art.rect(0x8c9c7f, x + 4, y + 24, 136, 55);
+  for (let panel = 0; panel < 3; panel++) {
+    const panelX = x + 11 + panel * 43;
+    art.rect(0x70866d, panelX, y + 31, 37, 41);
+    art.rect(0xa6b696, panelX + 2, y + 33, 33, 35);
+  }
+  art.rect(0xf2d5a9, x - 4, y + 14, 152, 10);
+  art.rect(0x789890, x + 14, y - 36, 116, 52);
+  art.rect(0xc4d7ce, x + 17, y - 33, 110, 44);
+  for (const shelfY of [y - 13, y + 10]) {
+    art.rect(0xc3a687, x + 20, shelfY, 105, 3);
+    for (let i = 0; i < 4; i++) {
+      const pastryX = x + 32 + i * 25;
+      art.oval(0x9b654b, pastryX, shelfY - 2, 19, 7);
+      art.oval(0xe0a45e, pastryX, shelfY - 5, 16, 7);
+      art.rect(0xf6dc9f, pastryX - 5, shelfY - 7, 9, 2);
     }
   }
-  art.rect(0x422b2c, 74, 145, 88, 86);
-  art.rect(0x261f25, 82, 151, 72, 77);
-  art.rect(0x523535, 89, 212, 60, 13);
-  art.rect(0xa96546, 96, 216, 45, 4);
-  art.rect(0x4c2d30, 47, 229, 145, 13);
-  art.rect(0xaf7955, 49, 230, 140, 4);
-  art.rect(0x633d37, 42, 107, 153, 14);
-  art.rect(0xbe8960, 42, 107, 153, 4);
-  for (const [x, color] of [[70, 0xc3524a], [161, 0x557758]]) {
-    art.rect(0xf2d5ad, x, 120, 12, 5);
-    art.rect(color, x + 1, 125, 9, 12);
-    art.rect(color, x - 3, 132, 12, 5);
-  }
-  wreath(art, 118, 79, 17);
+  art.rect(0xeaf0d9, x + 22, y - 29, 2, 36, .8);
+  art.rect(0xeaf0d9, x + 71, y - 29, 2, 36, .8);
+  art.rect(0x6e7964, x + 26, y - 100, 92, 42);
+  art.rect(0x354939, x + 30, y - 96, 84, 34);
 }
 
 function drawHolidayTree(art) {
@@ -368,37 +371,92 @@ function drawHolidayTree(art) {
 
 const GUEST_TABLE = {
   x: 418,
-  y: 329,
-  chair: { x: 369, y: 313 },
-  plate: { x: 369, y: 328 }
+  y: 301,
+  chair: { x: 369, y: 283 },
+  plate: { x: 369, y: 300 }
 };
 
-function drawGuestChair(art) {
-  const { x, y } = GUEST_TABLE.chair;
-  art.oval(0x302126, x, y + 13, 48, 15, .6);
-  art.rect(0x4b2b30, x - 22, y - 50, 44, 53);
-  art.rect(0xae7654, x - 22, y - 49, 44, 4);
-  art.rect(0x7f464c, x - 17, y - 44, 34, 30);
-  art.rect(0xa75b57, x - 14, y - 41, 28, 3);
-  art.rect(0x4b2b30, x - 19, y, 5, 16);
-  art.rect(0x4b2b30, x + 14, y, 5, 16);
-  art.oval(0x512d35, x, y - 2, 42, 15);
-  art.oval(0xb26b5e, x, y - 4, 36, 11);
+const CAFE_CHAIRS = {
+  stripe: { wood: 0x604638, cloth: 0xc4a583, shadow: 0xa18162, accent: 0xe4cbaa, height: 47 },
+  velvet: { wood: 0x633b36, cloth: 0xad6051, shadow: 0x86453e, accent: 0xd78867, height: 36 },
+  sage: { wood: 0x5d6050, cloth: 0x9ca789, shadow: 0x75816b, accent: 0xc7c6a2, height: 41 },
+  honey: { wood: 0x74513c, cloth: 0xd1a263, shadow: 0xab7b4c, accent: 0xebc788, height: 32 }
+};
+
+function drawArmchair(art, x, y, type) {
+  const { wood, cloth, shadow, accent, height } = CAFE_CHAIRS[type];
+  const backY = y - height;
+  art.oval(0x5b4036, x, y + 10, 51, 13, .28);
+  for (const foot of [-19, 15]) art.rect(wood, x + foot, y, 4, 12);
+  if (type === "velvet") {
+    art.oval(wood, x, backY + 13, 46, 36);
+    art.oval(cloth, x, backY + 13, 41, 31);
+    art.oval(accent, x - 7, backY + 4, 17, 4, .66);
+  } else {
+    art.rounded(wood, x - 22, backY, 44, height, type === "honey" ? 5 : 10);
+    art.rounded(cloth, x - 19, backY + 3, 38, height - 7, type === "honey" ? 3 : 8);
+  }
+  if (type === "stripe") {
+    for (let stripe = -16; stripe < 18; stripe += 5) {
+      art.rect(stripe % 2 ? wood : accent, x + stripe, backY + 9, 1, height - 19, .7);
+    }
+  } else if (type === "sage") {
+    for (const dx of [-10, 0, 10]) {
+      for (const dy of [11, 22]) art.oval(shadow, x + dx, backY + dy, 3, 3);
+    }
+  } else if (type === "honey") {
+    for (const dx of [-13, -7, -1, 5, 11]) {
+      art.rect(shadow, x + dx, backY + 5, 3, height - 14);
+    }
+  }
+  art.rounded(wood, x - 24, y - 14, 48, 17, 5);
+  art.rounded(shadow, x - 17, y - 12, 34, 13, 4);
+  art.rounded(cloth, x - 16, y - 13, 32, 9, 4);
+  art.rect(accent, x - 10, y - 11, 20, 1, .52);
+  for (const dx of [-22, 16]) {
+    art.rounded(shadow, x + dx, y - 22, 7, 20, 3);
+    art.oval(cloth, x + dx + 3.5, y - 20, 9, 6);
+  }
 }
 
-function drawTableSetting(art, x, y, main = false) {
+function drawTableSetting(art, x, y, style = "round") {
+  const main = style === "wood";
   const width = main ? 194 : 116;
   const height = main ? 64 : 38;
-  art.oval(0x301e25, x, y + 24, width + 16, height + 14, .63);
-  art.rect(0x4a2d30, x - 5, y + 12, 10, 26);
-  art.oval(0x603a34, x, y + 8, width, height);
-  art.oval(0xcda681, x, y, width, height);
-  art.oval(0xe7c7a1, x, y - 3, width - 8, height - 8);
-  art.rect(0xa04f49, x - 14, y - height / 2 + 3, 28, height - 9);
-  art.rect(0xe9b18a, x - 12, y - height / 2 + 4, 2, height - 13);
-  art.rect(0xe9b18a, x + 10, y - height / 2 + 4, 2, height - 13);
-  for (let row = 0; row < height - 17; row += 5) {
-    art.rect(0xf3bf91, x - 9, y - height / 2 + 8 + row, 17, 1, .24);
+  art.oval(0x5a4035, x, y + 21, width + 8, height + 8, .34);
+  if (style === "round") {
+    art.rect(0x4f6458, x - 4, y + 8, 8, 26);
+    art.oval(0x4f6458, x, y + 32, 33, 7);
+    art.oval(0x677363, x, y + 5, width, height);
+    art.oval(0xd3d4b1, x, y, width, height);
+    art.oval(0xf1e9d0, x, y - 2, width - 6, height - 6);
+    for (const [dx, dy] of [[-45, -2], [-15, -12], [19, 10], [43, -6]]) {
+      art.rect(0xa4ae9b, x + dx, y + dy, 10, 1, .48);
+      art.rect(0xa4ae9b, x + dx + 5, y + dy - 2, 5, 1, .33);
+    }
+  } else if (style === "tiled") {
+    for (const dx of [-46, 42]) art.rect(0x547366, x + dx, y + 8, 5, 25);
+    art.rounded(0x688777, x - 58, y - 15, 116, 39, 6);
+    art.rounded(0xe2cbae, x - 58, y - 18, 116, 36, 6);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 9; col++) {
+        const color = (row + col) % 2 ? 0xdfbc9c : 0xf1dcc0;
+        art.rect(color, x - 53 + col * 12, y - 14 + row * 10, 11, 9);
+      }
+    }
+  } else {
+    for (const dx of [-67, 61]) art.rect(0x624231, x + dx, y + 14, 7, 29);
+    art.rounded(0x765042, x - 97, y - 21, 194, 52, 15);
+    art.rounded(0xc69870, x - 97, y - 25, 194, 51, 15);
+    art.rounded(0xdcaf83, x - 93, y - 24, 186, 47, 13);
+    for (const [dx, dy, length] of [[-77, -16, 58], [-86, -5, 42], [32, -12, 46], [-61, 12, 35], [19, 16, 60]]) {
+      art.rect(0xa97858, x + dx, y + dy, length, 1, .55);
+    }
+    // A pair of small books at the far end of the window table.
+    art.rect(0x788561, x + 64, y - 10, 21, 10);
+    art.rect(0xf3d6ad, x + 66, y - 3, 17, 2);
+    art.rect(0xa5584c, x + 69, y - 14, 15, 9);
+    art.rect(0xe4bd83, x + 72, y - 12, 8, 1);
   }
   const offsets = main ? [GUEST_TABLE.plate.x - x] : [-27, 27];
   for (const dx of offsets) {
@@ -415,58 +473,112 @@ function drawTableSetting(art, x, y, main = false) {
       art.rect(0xf1ba79, x + dx - 4, y - 3, 3, 3);
     }
   }
-  art.oval(0x916044, x, y + 2, 15, 6);
-  art.rect(0xf3d6a0, x - 2, y - 11, 4, 13);
-  art.rect(0xa47650, x - 1, y - 14, 1, 3);
+  // A little vase of winter greenery instead of a dinner candle.
+  art.oval(0x946d55, x, y + 2, 16, 6, .68);
+  art.oval(0x9eb5a2, x, y - 5, 11, 13);
+  art.rect(0xc6ccac, x - 3, y - 13, 6, 5);
+  art.rect(0x637d58, x, y - 18, 2, 7);
+  art.oval(0x7b956e, x - 3, y - 16, 6, 3);
+  art.oval(0xa4a974, x + 3, y - 19, 6, 3);
+}
+
+function drawCafeGallery(art) {
+  for (let row = 0; row < 8; row++) {
+    const y = 62 + row * 11;
+    for (let x = 704 + (row % 2) * 7; x < 790; x += 15) {
+      const brick = [0xc1977c, 0xb9846f, 0xd1a98a][(x + row) % 3];
+      art.rect(brick, x, y, Math.min(14, 797 - x), 9, .8);
+    }
+  }
+  const paintings = [
+    { x: 19, y: 64, w: 38, h: 45, frame: 0x8b5940, subject: "mountains" },
+    { x: 713, y: 64, w: 35, h: 37, frame: 0x785543, subject: "flowers" },
+    { x: 757, y: 61, w: 31, h: 43, frame: 0xa5754b, subject: "coffee" },
+    { x: 705, y: 110, w: 34, h: 31, frame: 0x6d7460, subject: "coffee" },
+    { x: 749, y: 112, w: 45, h: 31, frame: 0x8e5d49, subject: "mountains" }
+  ];
+  for (const { x, y, w, h, frame, subject } of paintings) {
+    art.rect(0x75584a, x + 2, y + 3, w, h, .35);
+    art.rect(frame, x, y, w, h);
+    art.rect(0xf9e9cc, x + 3, y + 3, w - 6, h - 6);
+    const centerX = x + w / 2;
+    const centerY = y + h / 2;
+    if (subject === "flowers") {
+      art.rect(0xc1ceab, x + 6, y + 6, w - 12, h - 12);
+      art.oval(0x778e83, centerX, centerY + 5, 10, 10);
+      for (const [dx, dy, color] of [[-6, -5, 0xc57266], [0, -8, 0xe7bd72], [6, -4, 0xad7387]]) {
+        art.tri(0x718e60, centerX + dx, centerY + dy, centerX - 1, centerY + 6, centerX + 2, centerY + 6);
+        art.oval(color, centerX + dx, centerY + dy, 6, 6);
+        art.oval(0xf7dca1, centerX + dx, centerY + dy, 2, 2);
+      }
+    } else if (subject === "coffee") {
+      art.rect(0xd7aa8d, x + 6, y + 6, w - 12, h - 12);
+      art.oval(0xf9e6c7, centerX, centerY + 5, 18, 7);
+      art.oval(0x895945, centerX + 5, centerY, 7, 5);
+      art.oval(0x708a71, centerX - 2, centerY, 12, 10);
+      art.oval(0x654536, centerX - 2, centerY - 3, 10, 4);
+      art.rect(0xf6d4a5, centerX - 3, centerY - 9, 2, 4, .7);
+    } else {
+      art.rect(0xacccd0, x + 6, y + 6, w - 12, h - 12);
+      art.oval(0xf2d6a3, centerX + 5, y + 11, 6, 6);
+      art.tri(0x85998c, x + 6, y + h - 6, centerX - 3, centerY - 4, x + w - 6, y + h - 6);
+      art.tri(0xf4e8d4, centerX - 9, centerY + 5, centerX - 3, centerY - 4, centerX + 3, centerY + 4);
+    }
+  }
+}
+
+function drawCafePlant(art, x, y) {
+  art.oval(0x5c493e, x, y + 2, 26, 7, .25);
+  art.rounded(0xa36b52, x - 9, y - 17, 18, 18, 4);
+  art.oval(0xc98c65, x, y - 17, 22, 6);
+  art.oval(0x755e4b, x, y - 18, 16, 3);
+  art.rect(0x64784d, x - 1, y - 34, 2, 18);
+  for (const [dx, dy, color] of [[-7, -28, 0x7d9867], [6, -25, 0x5e825e], [5, -34, 0x779d6b], [-3, -39, 0x5e825e]]) {
+    art.oval(color, x + dx, y + dy, 11, 5);
+  }
 }
 
 function drawDiningRoom(g) {
   const art = pixelPainter(g);
-  art.rect(0x302c31, 0, 0, 800, 450);
-  art.rect(0x643b40, 0, 29, 800, 167);
+  art.rect(0xd8c4a6, 0, 0, 800, 450);
+  art.rect(0xf2dfbf, 0, 29, 800, 167);
   for (let x = 0; x < 800; x += 16) {
-    art.rect(0xa16a5b, x + 1, 29, 2, 155, .22);
-    for (let y = 39 + (x % 32); y < 170; y += 32) art.rect(0xb28063, x + 6, y, 3, 3, .23);
+    art.rect(0xc4a580, x + 1, 29, 2, 155, .22);
+    for (let y = 39 + (x % 32); y < 170; y += 32) art.rect(0xd8bc99, x + 6, y, 3, 3, .23);
   }
-  art.rect(0x362b32, 0, 174, 800, 43);
-  art.rect(0x9d7153, 0, 174, 800, 4);
+  art.rect(0x93a587, 0, 174, 800, 43);
+  art.rect(0xc5c1a0, 0, 174, 800, 4);
   for (let x = 7; x < 800; x += 44) {
-    art.rect(0x654341, x, 184, 39, 25);
-    art.rect(0x492e32, x + 3, 187, 33, 19);
+    art.rect(0xaab497, x, 184, 39, 25);
+    art.rect(0x8e9f83, x + 3, 187, 33, 19);
   }
   for (let y = 217; y < 450; y += 16) {
-    art.rect((y % 32 === 9) ? 0x63443b : 0x77513f, 0, y, 800, 16);
-    art.rect(0x452f32, 0, y, 800, 1, .74);
+    art.rect((y % 32 === 9) ? 0xbc9673 : 0xc9a37c, 0, y, 800, 16);
+    art.rect(0xa07b5e, 0, y, 800, 1, .74);
     for (let x = (y % 32) * 3; x < 800; x += 68) {
-      art.rect(0x4d3432, x, y, 1, 16);
+      art.rect(0xb88c6c, x, y, 1, 16);
       art.rect(0xa47154, x + 8, y + 5, 22 + (x % 7), 1, .35);
-      art.rect(0x503232, x + 26, y + 12, 16, 1, .55);
+      art.rect(0xa88265, x + 26, y + 12, 16, 1, .55);
     }
   }
-  for (const x of [208, 498]) drawBistroWindow(art, x);
-  drawFireplace(art);
-  // Small framed winter prints and shaded brass wall lamps.
-  for (const [x, y] of [[327, 90], [454, 98], [736, 83]]) {
-    art.rect(0x392a30, x - 1, y + 2, 24, 31);
-    art.rect(0xb07c56, x, y, 22, 29);
-    art.rect(0xe1bb8b, x + 3, y + 3, 16, 23);
-    art.rect(0x667780, x + 5, y + 5, 12, 17);
-    art.tri(0xd9d4bd, x + 5, y + 21, x + 11, y + 11, x + 17, y + 21);
-  }
-  for (const x of [22, 779]) {
-    art.rect(0x9d7956, x - 2, 117, 4, 19);
-    art.oval(0x8b624b, x, 130, 14, 7);
-    art.tri(0xd09363, x - 11, 120, x, 103, x + 11, 120);
-    art.rect(0xeac289, x - 9, 118, 18, 2);
-  }
+  // Soft daylight falls from the large window onto the guest’s table.
+  g.fillStyle(0xffefc5, .34);
+  g.beginPath();
+  g.moveTo(326, 216);
+  g.lineTo(509, 216);
+  g.lineTo(621, 414);
+  g.lineTo(314, 414);
+  g.closePath();
+  g.fillPath();
+  for (const window of CAFE_WINDOWS) drawCafeWindow(art, window);
+  drawPastryCounter(art);
+  drawCafeGallery(art);
 
-  // Brass chandelier and evergreen garland.
-  wreath(art, 399, 120, 22);
-  art.rect(0xc08e5d, 398, 0, 4, 61);
-  art.oval(0x986044, 400, 61, 97, 13);
-  for (const x of [364, 400, 436]) {
-    art.rect(0xf4c796, x - 2, 49, 4, 11);
-    art.rect(0xf4ad61, x - 1, 43, 2, 5);
+  // Simple café pendants and a Christmas garland along the wall.
+  for (const x of [174, 610]) {
+    art.rect(0x777b63, x - 1, 0, 2, 53);
+    art.tri(0x698675, x - 20, 64, x, 44, x + 20, 64);
+    art.oval(0xe6c18c, x, 64, 40, 6);
   }
   for (let x = 4; x < 800; x += 8) {
     const y = 38 + Math.round(Math.sin((x % 160) / 160 * Math.PI) * 15);
@@ -475,27 +587,23 @@ function drawDiningRoom(g) {
     if (x % 32 === 4) art.rect(0xb75747, x + 1, y + 3, 4, 3);
   }
 
-  // Light from the kitchen and velvet seating along the wall.
+  // The four diners keep their own chairs from the café's mismatched set.
   art.rect(0x4a2d34, 643, 91, 57, 144);
   art.rect(0xbc8a5c, 644, 93, 54, 6);
   art.rect(0x251f28, 650, 100, 43, 133);
   art.rect(0xb07b51, 681, 103, 11, 127);
   art.rect(0xb0744d, 650, 228, 44, 5);
   wreath(art, 671, 77, 10);
-  for (const x of [203, 521]) {
-    art.rect(0x3a272e, x, 196, 103, 62);
-    art.rect(0x77424a, x + 3, 200, 97, 39);
-    art.rect(0xa25a57, x + 5, 201, 93, 4);
-    for (let dx = 12; dx < 95; dx += 16) art.rect(0x623842, x + dx, 205, 2, 31);
-    art.rect(0x925052, x + 4, 230, 95, 13);
+  for (const [x, y, type] of [[229, 235, "velvet"], [279, 235, "honey"], [545, 236, "sage"], [594, 236, "stripe"]]) {
+    drawArmchair(art, x, y, type);
   }
-  art.rect(0x4c3034, 311, 278, 231, 121);
-  art.rect(0x874b48, 316, 283, 221, 111);
-  art.rect(0xbb7d5b, 319, 286, 214, 2);
-  art.rect(0xbb7d5b, 319, 389, 214, 2);
+  art.rect(0x795958, 311, 259, 231, 121);
+  art.rect(0xb27265, 316, 264, 221, 111);
+  art.rect(0xbb7d5b, 319, 268, 214, 2);
+  art.rect(0xbb7d5b, 319, 370, 214, 2);
   for (let x = 324; x < 531; x += 12) {
-    art.rect(0xa46a55, x, 292, 6, 2);
-    art.rect(0xa46a55, x, 383, 6, 2);
+    art.rect(0xa46a55, x, 274, 6, 2);
+    art.rect(0xa46a55, x, 365, 6, 2);
   }
   for (const y of [306, 333, 360]) {
     for (const x of [330, 351, 502, 523]) {
@@ -505,9 +613,24 @@ function drawDiningRoom(g) {
     }
   }
   drawHolidayTree(art);
-  drawTableSetting(art, 255, 246);
-  drawTableSetting(art, 571, 247);
-  drawGuestChair(art);
+  drawTableSetting(art, 255, 246, "round");
+  drawTableSetting(art, 571, 247, "tiled");
+  drawArmchair(art, GUEST_TABLE.chair.x, GUEST_TABLE.chair.y, "stripe");
+
+  // A reading corner and a few plants make the room feel lived in.
+  art.oval(0xa88768, 124, 357, 161, 65, .73);
+  art.oval(0xd8bc91, 124, 354, 148, 55);
+  drawArmchair(art, 91, 344, "sage");
+  art.rect(0xe1d1ac, 79, 326, 13, 8);
+  art.rect(0xb5876b, 80, 328, 10, 2);
+  art.oval(0x6b6958, 147, 345, 41, 14);
+  art.rect(0x655442, 145, 344, 4, 19);
+  art.oval(0xbe9067, 147, 341, 40, 14);
+  art.rect(0xa95f53, 135, 334, 18, 7);
+  art.rect(0xf1d6a9, 137, 339, 15, 1);
+  drawCafePlant(art, 29, 330);
+  drawCafePlant(art, 491, 215);
+  drawCafePlant(art, 692, 278);
 }
 
 const DINERS = [
@@ -592,34 +715,33 @@ function drawCourse(art, course, x, y, time, served) {
   art.oval(0xf9e8ce, x, y - 1, 27, 8);
 
   if (course === 0) {
-    // A fluted tartlet, with roasted fruit and a twig of rosemary.
-    art.oval(0x9b5236, x, y - 3, 24, 10);
-    art.oval(0xd78a44, x, y - 7, 25, 10);
-    art.oval(0xf4c680, x, y - 9, 23, 10);
-    art.oval(0xb85f43, x, y - 9, 18, 7);
-    for (const dx of [-8, -4, 0, 4, 8]) art.rect(0xb96e38, x + dx, y - 4, 1, 4);
-    art.oval(0xe6915e, x - 3, y - 10, 6, 4);
-    art.oval(0xd3754b, x + 4, y - 9, 5, 3);
-    art.rect(0x657b51, x - 1, y - 11, 8, 2);
+    // A porcelain cup of Vietnamese coffee with a little milk at the bottom.
+    art.oval(0x617f73, x + 10, y - 8, 11, 10);
+    art.oval(0xe7d4b5, x + 11, y - 8, 6, 5);
+    art.oval(0x77958a, x - 1, y - 7, 23, 17);
+    art.oval(0xc2d0b7, x - 1, y - 12, 23, 10);
+    art.oval(0x634337, x - 1, y - 12, 18, 7);
+    art.oval(0xb7845c, x - 3, y - 13, 10, 2);
+    art.rect(0xe7c299, x - 4, y - 3, 7, 2);
   } else if (course === 1) {
-    // A deep ceramic soup bowl, with a swirl of cream.
-    art.oval(0x394c59, x, y - 1, 25, 13);
-    art.oval(0x638076, x, y - 4, 30, 16);
-    art.oval(0xc4d0ae, x, y - 9, 31, 12);
-    art.oval(0xba663e, x, y - 9, 25, 8);
-    art.oval(0xf2ac5e, x - 1, y - 9, 18, 6);
-    art.rect(0xffe0a3, x - 6, y - 9, 9, 1);
-    art.rect(0xffe0a3, x + 2, y - 8, 4, 1);
-    art.rect(0x65794f, x - 1, y - 11, 3, 2);
+    // A layered blueberry matcha latte with ice.
+    art.rect(0x9bada0, x - 8, y - 24, 17, 25);
+    art.rect(0x7f5b91, x - 7, y - 7, 15, 7);
+    art.rect(0xf2ddbe, x - 7, y - 15, 15, 8);
+    art.rect(0x87a95d, x - 7, y - 24, 15, 10);
+    art.oval(0xb9ca82, x + .5, y - 24, 17, 6);
+    art.rect(0xdfe3b2, x - 6, y - 25, 5, 3);
+    art.rect(0xdfe3b2, x + 2, y - 23, 4, 2);
+    art.rect(0xf9efd7, x - 6, y - 21, 1, 18, .65);
+    art.rect(0xedc196, x + 4, y - 32, 2, 9);
   } else if (course === 2) {
-    // Roast with glazed vegetables, visible once the cloche lifts.
-    art.oval(0xad735e, x, y - 1, 27, 8);
-    art.oval(0x70413c, x - 3, y - 7, 21, 11);
-    art.oval(0x9e5540, x - 4, y - 8, 18, 8);
-    for (const dx of [-8, -4, 0]) art.rect(0xd3865a, x + dx, y - 10, 2, 5);
-    art.oval(0x738e55, x + 8, y - 3, 8, 4);
-    art.rect(0xe79e50, x + 6, y - 6, 6, 3);
-    art.rect(0xa5ad64, x + 9, y - 8, 4, 2);
+    // A café pastry accompanies the still wrapped third gift.
+    art.oval(0xa66945, x, y - 4, 29, 13);
+    art.oval(0xd19555, x, y - 7, 26, 12);
+    art.oval(0xf1bf7c, x - 4, y - 9, 13, 7);
+    art.oval(0xe8aa64, x + 5, y - 9, 12, 7);
+    art.rect(0xc28650, x - 4, y - 11, 2, 8);
+    art.rect(0xc28650, x + 3, y - 11, 2, 8);
   } else {
     // Chocolate bûche with a cream spiral, sugar and a holly sprig.
     art.oval(0x59372f, x, y - 6, 32, 12);
@@ -642,21 +764,12 @@ function drawCourse(art, course, x, y, time, served) {
     art.oval(0xfff0b9, x + 3, y - 26 + flicker, 2, 4);
   }
 
-  if (served && course < 3) {
+  if (served && course === 0) {
     for (let i = 0; i < 3; i++) {
       const rise = (time / 75 + i * 6) % 18;
       art.rect(0xffead1, x - 8 + i * 7 + Math.sin(rise / 4) * 3, y - 16 - rise, 2, 3, (1 - rise / 18) * .48);
     }
   }
-}
-
-function drawCloche(art, x, y, alpha) {
-  art.oval(0x464854, x, y + 1, 40, 10, alpha);
-  art.oval(0x979ba0, x, y - 5, 34, 17, alpha);
-  art.oval(0xc8c5b8, x - 2, y - 8, 26, 12, alpha);
-  art.rect(0xeeead3, x - 11, y - 9, 6, 2, alpha);
-  art.rect(0x6b6b72, x - 18, y - 1, 36, 2, alpha);
-  art.rect(0xc0a67f, x - 3, y - 17, 6, 4, alpha);
 }
 
 function drawDessertParcel(art, x, y, time, alpha) {

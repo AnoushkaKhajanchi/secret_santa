@@ -27,6 +27,8 @@
 .name-field input:focus{border-color:#d1af78}
 .name-input{display:block;width:min(310px,100%);margin:6px 0 2px;border:1px solid #758176;background:#18251e;padding:8px 10px;color:#f4eddf;outline:none;font:11px var(--sans)}
 .name-input:focus{border-color:#d1af78}
+.name-input[aria-invalid="true"] { border-color: #f0aa93; }
+.reservation-error { color: #f5b7a4; }
 .menu-card{padding:2px 10px;margin:7px 0;background:rgba(244,234,207,.06);border-left:2px solid #c49a62}
 .menu-line{display:flex;align-items:flex-start;gap:9px;margin:7px 0!important}
 .menu-number{font-size:8px;color:#c9a46c;letter-spacing:1px;padding-top:2px}
@@ -210,6 +212,19 @@
 .bill-sender { margin: 0 0 18px; color: #705239; font-size: 14px; }
 .bill-paper > .dialog-button { background: #344738; border-color: #344738; color: #fff2dd; }
 .bill-paper > .dialog-button:hover { background: #485c48; }
+
+body {
+  background: radial-gradient(ellipse at 80% 20%, #edf3e7, transparent 47%),
+    linear-gradient(135deg, #e3ebde, #cadbc8);
+}
+
+.topbar, .page-footer { border-color: #a7baa3; }
+.brand, .story-panel h1, .chapter-card strong { color: #283e31; }
+.story-panel h1 em, .eyebrow, .chapter-kicker, .chapter-icon,
+.topbar .brand-mark, .side-footer .sparkle, .game-caption span { color: #775523; }
+.topbar-note, .intro-copy, .chapter-card p, .side-footer,
+.game-caption, .page-footer { color: #3e5847; }
+.chapter-card { background: #f1f5eb; border-color: #acbfa8; }
 
 @media (prefers-reduced-motion: no-preference) {
   .bill-screen:not([hidden]) .bill-paper { animation: appear .56s ease-out; }
